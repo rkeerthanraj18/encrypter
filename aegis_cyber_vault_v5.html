@@ -1,0 +1,2180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEGIS // CYBER-LEDGER v5.0 — OTP-Gated Encrypted Hash-Chain Vault</title>
+  <style>
+    :root {
+      --bg-void: #030508;
+      --bg-panel: rgba(8, 13, 22, 0.88);
+      --bg-card: rgba(12, 19, 32, 0.94);
+      --border-dim: rgba(0, 243, 255, 0.16);
+      --border-bright: rgba(0, 243, 255, 0.45);
+      --neon-cyan: #00f3ff;
+      --neon-green: #00ff9d;
+      --neon-purple: #b829ff;
+      --neon-red: #ff2a5f;
+      --neon-amber: #ffb800;
+      --text-main: #e2f1ff;
+      --text-dim: #7a94b0;
+      --font-display: 'Orbitron', 'Rajdhani', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #cyber-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      opacity: 0.2;
+      pointer-events: none;
+    }
+
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      background:
+        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%),
+        linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02));
+      background-size: 100% 3px, 6px 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .cyber-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(0, 243, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 243, 255, 0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 1.25rem 1.5rem 4rem;
+    }
+
+    /* HUD Top Navigation Bar */
+    .hud-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding: 0.9rem 1.4rem;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      border-top: 2px solid var(--neon-cyan);
+      clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+      backdrop-filter: blur(12px);
+      margin-bottom: 1.5rem;
+      box-shadow: 0 0 25px rgba(0, 243, 255, 0.08);
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+
+    .hex-core {
+      width: 38px;
+      height: 38px;
+      background: rgba(0, 243, 255, 0.12);
+      border: 1px solid var(--neon-cyan);
+      clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--neon-cyan);
+      font-weight: 900;
+      font-size: 1rem;
+      text-shadow: 0 0 10px var(--neon-cyan);
+      animation: pulseGlow 3s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      from { box-shadow: inset 0 0 6px rgba(0, 243, 255, 0.3); }
+      to { box-shadow: inset 0 0 16px rgba(0, 243, 255, 0.8); }
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: 0.12em;
+      color: #fff;
+      text-shadow: 0 0 12px rgba(0, 243, 255, 0.45);
+    }
+
+    .brand-sub {
+      font-size: 0.68rem;
+      color: var(--neon-cyan);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+
+    .threat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.45rem 1rem;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      border: 1px solid var(--neon-green);
+      background: rgba(0, 255, 157, 0.1);
+      color: var(--neon-green);
+      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      transition: all 0.25s ease;
+    }
+
+    .threat-badge.breached {
+      border-color: var(--neon-red);
+      background: rgba(255, 42, 95, 0.16);
+      color: var(--neon-red);
+      animation: alarmFlash 0.8s infinite alternate;
+    }
+
+    @keyframes alarmFlash {
+      from { box-shadow: 0 0 8px rgba(255, 42, 95, 0.3); }
+      to { box-shadow: 0 0 22px rgba(255, 42, 95, 0.85); }
+    }
+
+    .led {
+      width: 8px;
+      height: 8px;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    /* Simulated SMS Toast Notification */
+    .sms-toast {
+      position: fixed;
+      top: 1.25rem;
+      right: 1.25rem;
+      width: 340px;
+      background: rgba(5, 12, 22, 0.96);
+      border: 1px solid var(--neon-amber);
+      border-left: 4px solid var(--neon-amber);
+      padding: 0.9rem 1rem;
+      z-index: 9999;
+      box-shadow: 0 0 28px rgba(255, 184, 0, 0.35);
+      transform: translateX(120%);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sms-toast.visible {
+      transform: translateX(0);
+    }
+
+    .sms-toast-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.68rem;
+      color: var(--neon-amber);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.35rem;
+    }
+
+    .sms-toast-body {
+      font-size: 0.76rem;
+      color: #fff;
+      line-height: 1.45;
+    }
+
+    .sms-otp-highlight {
+      display: inline-block;
+      margin-top: 0.3rem;
+      padding: 0.2rem 0.5rem;
+      background: rgba(255, 184, 0, 0.16);
+      border: 1px dashed var(--neon-amber);
+      color: var(--neon-amber);
+      font-weight: 800;
+      font-size: 0.92rem;
+      letter-spacing: 0.18em;
+    }
+
+    /* Hero + Live Telemetry Console */
+    .cyber-hero {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 1.5rem;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      padding: 1.5rem 1.75rem;
+      background: linear-gradient(135deg, rgba(8, 15, 28, 0.92), rgba(14, 10, 28, 0.88));
+      border: 1px solid var(--border-dim);
+      border-left: 3px solid var(--neon-cyan);
+    }
+
+    @media (max-width: 960px) {
+      .cyber-hero { grid-template-columns: 1fr; }
+    }
+
+    .sys-tag {
+      font-size: 0.72rem;
+      color: var(--neon-purple);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin-bottom: 0.45rem;
+      display: block;
+    }
+
+    .glitch-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 3vw, 2.35rem);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      line-height: 1.15;
+      color: #fff;
+      text-transform: uppercase;
+      margin-bottom: 0.7rem;
+    }
+
+    .glitch-title span {
+      color: var(--neon-cyan);
+      text-shadow: 0 0 15px rgba(0, 243, 255, 0.6);
+    }
+
+    .hero-copy {
+      font-size: 0.84rem;
+      color: var(--text-dim);
+      max-width: 680px;
+      line-height: 1.6;
+    }
+
+    .terminal-feed {
+      background: #020408;
+      border: 1px solid rgba(0, 255, 157, 0.25);
+      padding: 0.85rem;
+      font-size: 0.71rem;
+      height: 145px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      box-shadow: inset 0 0 20px rgba(0, 255, 157, 0.05);
+    }
+
+    .term-header {
+      font-size: 0.66rem;
+      color: var(--neon-green);
+      border-bottom: 1px solid rgba(0, 255, 157, 0.2);
+      padding-bottom: 0.35rem;
+      margin-bottom: 0.3rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .log-line { color: #8ab4d8; }
+    .log-line.ok { color: var(--neon-green); }
+    .log-line.warn { color: var(--neon-amber); }
+    .log-line.err { color: var(--neon-red); }
+
+    /* Telemetry HUD Strip */
+    .hud-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-node {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      padding: 0.95rem 1.2rem;
+      position: relative;
+      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+    }
+
+    .stat-node::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 3px;
+      height: 100%;
+      background: var(--neon-cyan);
+    }
+
+    .stat-node.alert::before { background: var(--neon-red); }
+    .stat-node.good::before { background: var(--neon-green); }
+    .stat-node.purple::before { background: var(--neon-purple); }
+    .stat-node.amber::before { background: var(--neon-amber); }
+
+    .stat-label {
+      font-size: 0.66rem;
+      color: var(--text-dim);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 0.3rem;
+    }
+
+    .stat-val {
+      font-family: var(--font-display);
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .stat-val.cyan { color: var(--neon-cyan); }
+    .stat-val.green { color: var(--neon-green); text-shadow: 0 0 10px rgba(0, 255, 157, 0.4); }
+    .stat-val.red { color: var(--neon-red); text-shadow: 0 0 10px rgba(255, 42, 95, 0.5); }
+    .stat-val.purple { color: #d884ff; }
+    .stat-val.amber { color: var(--neon-amber); }
+
+    /* Main Grid: Left Tools Column + Right Ledger Stream */
+    .command-grid {
+      display: grid;
+      grid-template-columns: 455px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .command-grid { grid-template-columns: 1fr; }
+    }
+
+    .left-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .cyber-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      padding: 1.35rem;
+      backdrop-filter: blur(10px);
+      position: relative;
+    }
+
+    .cyber-panel.otp-module {
+      border-color: rgba(255, 184, 0, 0.42);
+      border-top: 2px solid var(--neon-amber);
+    }
+
+    .cyber-panel.decrypt-module {
+      border-color: rgba(184, 41, 255, 0.38);
+      border-top: 2px solid var(--neon-purple);
+    }
+
+    .cyber-panel::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 14px;
+      height: 14px;
+      border-right: 2px solid var(--neon-cyan);
+      border-bottom: 2px solid var(--neon-cyan);
+    }
+
+    .cyber-panel.otp-module::after {
+      border-color: var(--neon-amber);
+    }
+
+    .cyber-panel.decrypt-module::after {
+      border-color: var(--neon-purple);
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-dim);
+      padding-bottom: 0.7rem;
+      margin-bottom: 1rem;
+    }
+
+    .panel-head h2 {
+      font-family: var(--font-display);
+      font-size: 0.9rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--neon-cyan);
+    }
+
+    .otp-module .panel-head h2 {
+      color: var(--neon-amber);
+    }
+
+    .decrypt-module .panel-head h2 {
+      color: #d884ff;
+    }
+
+    .panel-code {
+      font-size: 0.65rem;
+      color: var(--text-dim);
+    }
+
+    /* Cyber Dropzone */
+    .scanner-dropzone {
+      border: 1px dashed var(--neon-cyan);
+      background: rgba(0, 243, 255, 0.03);
+      padding: 1.15rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 1rem;
+      transition: all 0.2s;
+    }
+
+    .scanner-dropzone.purple-zone {
+      border-color: var(--neon-purple);
+      background: rgba(184, 41, 255, 0.04);
+    }
+
+    .scanner-dropzone:hover, .scanner-dropzone.dragover {
+      background: rgba(0, 243, 255, 0.1);
+      box-shadow: inset 0 0 20px rgba(0, 243, 255, 0.2);
+    }
+
+    .scanner-dropzone.purple-zone:hover, .scanner-dropzone.purple-zone.dragover {
+      background: rgba(184, 41, 255, 0.12);
+      box-shadow: inset 0 0 20px rgba(184, 41, 255, 0.25);
+    }
+
+    .scanner-beam {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+      animation: scanSweep 2.6s linear infinite;
+    }
+
+    .purple-zone .scanner-beam {
+      background: linear-gradient(90deg, transparent, var(--neon-purple), transparent);
+    }
+
+    @keyframes scanSweep {
+      0% { top: 0%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    .drop-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 0.2rem;
+    }
+
+    .drop-sub {
+      font-size: 0.68rem;
+      color: var(--neon-cyan);
+    }
+
+    .purple-zone .drop-sub {
+      color: #d884ff;
+    }
+
+    /* Inputs */
+    .field-block {
+      margin-bottom: 0.9rem;
+    }
+
+    .field-block label {
+      display: block;
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 0.35rem;
+    }
+
+    input[type="text"], input[type="tel"], textarea, select {
+      width: 100%;
+      background: #02050a;
+      border: 1px solid var(--border-dim);
+      color: var(--neon-green);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.6rem 0.75rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus, input[type="tel"]:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 12px rgba(0, 243, 255, 0.2);
+    }
+
+    .otp-module input:focus {
+      border-color: var(--neon-amber);
+      box-shadow: 0 0 12px rgba(255, 184, 0, 0.25);
+    }
+
+    textarea {
+      min-height: 70px;
+      resize: vertical;
+    }
+
+    .phone-row {
+      display: grid;
+      grid-template-columns: 95px 1fr;
+      gap: 0.5rem;
+    }
+
+    /* Passkey Box */
+    .passkey-box {
+      background: rgba(0, 255, 157, 0.05);
+      border: 1px solid rgba(0, 255, 157, 0.35);
+      padding: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .passkey-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.66rem;
+      color: var(--neon-green);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+    }
+
+    .passkey-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .passkey-val {
+      flex: 1;
+      background: #020408;
+      border: 1px solid rgba(0, 255, 157, 0.25);
+      padding: 0.45rem 0.6rem;
+      font-size: 0.74rem;
+      color: #fff;
+      word-break: break-all;
+      user-select: all;
+    }
+
+    .passkey-val.masked {
+      color: var(--neon-amber);
+      letter-spacing: 0.08em;
+      user-select: none;
+    }
+
+    .mini-btn {
+      background: rgba(0, 255, 157, 0.14);
+      border: 1px solid var(--neon-green);
+      color: var(--neon-green);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.45rem 0.65rem;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .mini-btn:hover {
+      background: var(--neon-green);
+      color: #020408;
+    }
+
+    .digest-monitor {
+      background: #020408;
+      border: 1px solid rgba(0, 243, 255, 0.25);
+      padding: 0.6rem 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .digest-monitor-label {
+      font-size: 0.64rem;
+      color: var(--neon-cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.2rem;
+    }
+
+    .digest-monitor-val {
+      font-size: 0.7rem;
+      color: #93c5fd;
+      word-break: break-all;
+    }
+
+    /* Receiver OTP Gate Styling */
+    .otp-gate-divider {
+      border-top: 1px dashed rgba(255, 184, 0, 0.35);
+      margin: 1rem 0;
+      padding-top: 0.9rem;
+    }
+
+    .otp-gate-badge {
+      display: inline-block;
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--neon-amber);
+      background: rgba(255, 184, 0, 0.12);
+      border: 1px solid rgba(255, 184, 0, 0.4);
+      padding: 0.2rem 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .otp-input-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .otp-code-input {
+      letter-spacing: 0.32em;
+      font-size: 1rem !important;
+      font-weight: 800;
+      text-align: center;
+      color: var(--neon-amber) !important;
+    }
+
+    .otp-status-box {
+      margin-top: 0.75rem;
+      padding: 0.7rem;
+      font-size: 0.72rem;
+      background: #020408;
+      border: 1px solid var(--border-dim);
+      display: none;
+    }
+
+    .otp-status-box.show { display: block; }
+    .otp-status-box.sent {
+      border-color: var(--neon-amber);
+      color: var(--neon-amber);
+    }
+    .otp-status-box.unlocked {
+      border-color: var(--neon-green);
+      color: var(--neon-green);
+    }
+    .otp-status-box.denied {
+      border-color: var(--neon-red);
+      color: var(--neon-red);
+    }
+
+    .revealed-key-card {
+      margin-top: 0.55rem;
+      padding: 0.6rem;
+      background: rgba(0, 255, 157, 0.08);
+      border: 1px solid var(--neon-green);
+      color: #fff;
+      font-size: 0.72rem;
+      word-break: break-all;
+    }
+
+    /* Dedicated Download Column Sub-Headings */
+    .download-zone-box {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(0, 255, 157, 0.25);
+      padding: 0.8rem;
+      margin-top: 0.75rem;
+    }
+
+    .download-zone-box.served-box {
+      border-color: rgba(184, 41, 255, 0.35);
+    }
+
+    .download-zone-heading {
+      font-family: var(--font-display);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--neon-amber);
+      margin-bottom: 0.45rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .download-zone-box.served-box .download-zone-heading {
+      color: var(--neon-green);
+    }
+
+    .download-zone-tag {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      padding: 0.12rem 0.4rem;
+      background: rgba(255, 184, 0, 0.12);
+      border: 1px solid rgba(255, 184, 0, 0.4);
+      color: var(--neon-amber);
+    }
+
+    .download-zone-box.served-box .download-zone-tag {
+      background: rgba(0, 255, 157, 0.12);
+      border-color: rgba(0, 255, 157, 0.4);
+      color: var(--neon-green);
+    }
+
+    /* Cyber Buttons */
+    .btn-cyber {
+      font-family: var(--font-display);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      padding: 0.68rem 1rem;
+      border: 1px solid var(--neon-cyan);
+      background: rgba(0, 243, 255, 0.12);
+      color: var(--neon-cyan);
+      cursor: pointer;
+      clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+
+    .btn-cyber:hover {
+      background: var(--neon-cyan);
+      color: #02050a;
+      box-shadow: 0 0 18px rgba(0, 243, 255, 0.55);
+    }
+
+    .btn-cyber.full { width: 100%; }
+
+    .btn-cyber.amber {
+      border-color: var(--neon-amber);
+      background: rgba(255, 184, 0, 0.14);
+      color: var(--neon-amber);
+    }
+
+    .btn-cyber.amber:hover {
+      background: var(--neon-amber);
+      color: #02050a;
+      box-shadow: 0 0 18px rgba(255, 184, 0, 0.6);
+    }
+
+    .btn-cyber.red {
+      border-color: var(--neon-red);
+      background: rgba(255, 42, 95, 0.12);
+      color: var(--neon-red);
+    }
+
+    .btn-cyber.red:hover {
+      background: var(--neon-red);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(255, 42, 95, 0.6);
+    }
+
+    .btn-cyber.green {
+      border-color: var(--neon-green);
+      background: rgba(0, 255, 157, 0.1);
+      color: var(--neon-green);
+    }
+
+    .btn-cyber.green:hover {
+      background: var(--neon-green);
+      color: #02050a;
+      box-shadow: 0 0 18px rgba(0, 255, 157, 0.55);
+    }
+
+    .btn-cyber.purple {
+      border-color: var(--neon-purple);
+      background: rgba(184, 41, 255, 0.14);
+      color: #e2a8ff;
+    }
+
+    .btn-cyber.purple:hover {
+      background: var(--neon-purple);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(184, 41, 255, 0.65);
+    }
+
+    .btn-cyber.sm {
+      font-size: 0.66rem;
+      padding: 0.42rem 0.7rem;
+    }
+
+    /* Decrypt Result Box */
+    .decrypt-status {
+      margin-top: 0.85rem;
+      padding: 0.75rem;
+      font-size: 0.73rem;
+      border: 1px solid var(--border-dim);
+      background: #020408;
+      display: none;
+    }
+
+    .decrypt-status.show { display: block; }
+    .decrypt-status.success {
+      border-color: var(--neon-green);
+      color: var(--neon-green);
+    }
+    .decrypt-status.error {
+      border-color: var(--neon-red);
+      color: var(--neon-red);
+    }
+
+    .decrypted-preview {
+      margin-top: 0.55rem;
+      padding: 0.55rem;
+      background: rgba(0, 255, 157, 0.06);
+      border: 1px dashed rgba(0, 255, 157, 0.35);
+      color: #e2f1ff;
+      font-size: 0.72rem;
+      max-height: 110px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* Ledger Action Bar */
+    .ledger-actions {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    /* Cryptographic Link & Block Nodes */
+    .chain-stream {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .crypto-bridge {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.45rem 0 0.45rem 1.5rem;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      color: var(--neon-green);
+    }
+
+    .crypto-bridge.severed {
+      color: var(--neon-red);
+    }
+
+    .bridge-conduit {
+      width: 3px;
+      height: 24px;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .ledger-node {
+      background: var(--bg-card);
+      border: 1px solid rgba(0, 255, 157, 0.32);
+      border-left: 4px solid var(--neon-green);
+      padding: 1.1rem;
+      transition: all 0.25s ease;
+    }
+
+    .ledger-node.compromised {
+      border-color: rgba(255, 42, 95, 0.55);
+      border-left-color: var(--neon-red);
+      background: linear-gradient(90deg, rgba(255, 42, 95, 0.09), rgba(12, 19, 32, 0.94));
+      box-shadow: 0 0 22px rgba(255, 42, 95, 0.16);
+    }
+
+    .node-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .node-ident {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .node-height {
+      background: rgba(0, 243, 255, 0.12);
+      border: 1px solid var(--neon-cyan);
+      color: var(--neon-cyan);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.16rem 0.48rem;
+    }
+
+    .node-file {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .enc-badge {
+      font-size: 0.64rem;
+      padding: 0.16rem 0.45rem;
+      background: rgba(255, 184, 0, 0.15);
+      border: 1px solid var(--neon-amber);
+      color: var(--neon-amber);
+    }
+
+    .otp-lock-tag {
+      font-size: 0.62rem;
+      padding: 0.16rem 0.45rem;
+      background: rgba(0, 243, 255, 0.12);
+      border: 1px solid rgba(0, 243, 255, 0.45);
+      color: var(--neon-cyan);
+    }
+
+    .node-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .node-state {
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 0.2rem 0.55rem;
+      border: 1px solid currentColor;
+    }
+
+    .node-state.ok { color: var(--neon-green); background: rgba(0, 255, 157, 0.08); }
+    .node-state.fail { color: var(--neon-red); background: rgba(255, 42, 95, 0.14); }
+
+    .node-submeta {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      margin-bottom: 0.7rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .payload-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.66rem;
+      color: var(--text-dim);
+      margin-bottom: 0.28rem;
+    }
+
+    .tamper-alert-tag {
+      color: var(--neon-red);
+      font-weight: 700;
+    }
+
+    .node-payload-edit {
+      width: 100%;
+      background: #020408;
+      border: 1px solid rgba(0, 243, 255, 0.22);
+      color: #e2f1ff;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 0.5rem 0.68rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .ledger-node.compromised .node-payload-edit {
+      border-color: var(--neon-red);
+      color: #ff8fa8;
+    }
+
+    .hash-matrix {
+      background: #020408;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 0.7rem;
+      display: grid;
+      gap: 0.42rem;
+    }
+
+    .hash-pair {
+      display: grid;
+      grid-template-columns: 128px 1fr;
+      gap: 0.5rem;
+      font-size: 0.69rem;
+      align-items: baseline;
+    }
+
+    @media (max-width: 600px) {
+      .hash-pair { grid-template-columns: 1fr; gap: 0.15rem; }
+    }
+
+    .h-label {
+      color: var(--text-dim);
+      text-transform: uppercase;
+      font-size: 0.64rem;
+    }
+
+    .h-digest {
+      word-break: break-all;
+      color: #93b4d4;
+    }
+
+    .h-digest.valid { color: var(--neon-green); }
+    .h-digest.broken { color: var(--neon-red); }
+
+    footer {
+      margin-top: 3rem;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      letter-spacing: 0.12em;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="cyber-canvas"></canvas>
+  <div class="cyber-grid"></div>
+  <div class="scanlines"></div>
+
+  <!-- Simulated SMS Dispatch Toast -->
+  <div id="sms-toast" class="sms-toast">
+    <div class="sms-toast-head">
+      <span>📲 SMS GATEWAY // OTP DISPATCHED</span>
+      <span id="sms-toast-timer">EXPIRES IN 120s</span>
+    </div>
+    <div class="sms-toast-body">
+      Sent to <strong id="sms-toast-phone">+91 98765 43210</strong>:<br/>
+      Your AEGIS Passkey Verification OTP is:
+      <div><span id="sms-toast-code" class="sms-otp-highlight">000000</span></div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-header">
+      <div class="hud-brand">
+        <div class="hex-core">0x</div>
+        <div>
+          <div class="brand-title">AEGIS // CYBER-VAULT v5.0</div>
+          <div class="brand-sub">OTP-Gated Passkey Custody &amp; AES-256-GCM Hash-Chain Vault</div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="simulate-attack-btn" class="btn-cyber red">⚡ Simulate Attack</button>
+        <div id="hud-threat-badge" class="threat-badge">
+          <span class="led"></span>
+          <span id="hud-threat-text">INTEGRITY: VERIFIED</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero + Live Telemetry Console -->
+    <section class="cyber-hero">
+      <div>
+        <span class="sys-tag">// ZERO-TRUST PHONE-BOUND OTP &amp; ENCRYPTED FILE ENGINE</span>
+        <h1 class="glitch-title">OTP-Locked Passkey &amp; <span>Hash-Chain Vault</span></h1>
+        <p class="hero-copy">
+          Encrypt files into a sealed <strong>Cooked File</strong> (<code>.aegis</code>), bind the <strong>Passkey</strong> to the <strong>Receiver's Phone Number</strong>, and require a live <strong>6-Digit SMS OTP</strong> verification before unlocking the Passkey to download the <strong>Served File</strong>.
+        </p>
+      </div>
+
+      <div class="terminal-feed" id="terminal-feed">
+        <div class="term-header">
+          <span>SYS.CRYPTO_DAEMON // LIVE TELEMETRY</span>
+          <span>2FA: SMS-OTP + AES-GCM</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- HUD Telemetry Metrics -->
+    <section class="hud-stats">
+      <div class="stat-node">
+        <div class="stat-label">Ledger Block Height</div>
+        <div id="metric-height" class="stat-val cyan">02 BLOCKS</div>
+      </div>
+      <div class="stat-node amber">
+        <div class="stat-label">Passkey Access Control</div>
+        <div id="metric-otp-state" class="stat-val amber">OTP LOCKED</div>
+      </div>
+      <div id="metric-status-card" class="stat-node good">
+        <div class="stat-label">Chain Consensus State</div>
+        <div id="metric-state" class="stat-val green">100% SEALED</div>
+      </div>
+      <div class="stat-node">
+        <div class="stat-label">Active Chain Head</div>
+        <div id="metric-head" class="stat-val" style="font-size: 0.9rem; padding-top: 0.25rem;">0x0000...0000</div>
+      </div>
+    </section>
+
+    <!-- Main Interactive Command Deck -->
+    <section class="command-grid">
+      <!-- Left Column: Module 01 (Encrypt) + Module 02 (Phone OTP Passkey Vault) + Module 03 (Decrypt) -->
+      <div class="left-stack">
+
+        <!-- MODULE 01: ENCRYPTED COLUMN -->
+        <div class="cyber-panel">
+          <div class="panel-head">
+            <h2>01 // Encrypted Column</h2>
+            <span class="panel-code">COOK_ARTIFACT</span>
+          </div>
+
+          <div id="dropzone" class="scanner-dropzone">
+            <div class="scanner-beam"></div>
+            <div class="drop-title">[ DROP RAW FILE TO ENCRYPT ]</div>
+            <div id="selected-file-label" class="drop-sub">Or enter plaintext payload below</div>
+            <input type="file" id="file-picker" style="display: none;" />
+          </div>
+
+          <div class="field-block">
+            <label for="input-filename">Artifact Filename</label>
+            <input type="text" id="input-filename" value="classified_blueprint_v5.txt" />
+          </div>
+
+          <div class="field-block">
+            <label for="input-payload">Plaintext Content (Used if no binary file dropped)</label>
+            <textarea id="input-payload">TOP SECRET // PROJECT AEGIS MASTER ACCESS CODES: 9941-ALPHA-7720</textarea>
+          </div>
+
+          <!-- Generated Passkey Display (Protected once bound to receiver phone) -->
+          <div class="passkey-box">
+            <div class="passkey-header">
+              <span>Generated 256-Bit Passkey</span>
+              <button type="button" id="regen-passkey-btn" class="mini-btn">↻ New Key</button>
+            </div>
+            <div class="passkey-row">
+              <div id="generated-passkey" class="passkey-val">GENERATING...</div>
+              <button type="button" id="toggle-mask-btn" class="mini-btn">Hide</button>
+            </div>
+          </div>
+
+          <div class="digest-monitor">
+            <div class="digest-monitor-label">Live Plaintext SHA-256 Fingerprint</div>
+            <div id="live-digest-out" class="digest-monitor-val">CALCULATING...</div>
+          </div>
+
+          <button id="btn-seal" class="btn-cyber full">+ Encrypt &amp; Seal into Chain</button>
+
+          <!-- Dedicated Sub-Heading & Download Control for Cooked File -->
+          <div class="download-zone-box">
+            <div class="download-zone-heading">
+              <span>Download the Cooked File</span>
+              <span class="download-zone-tag">ENCRYPTED .AEGIS</span>
+            </div>
+            <button id="btn-download-enc" class="btn-cyber amber full">⬇ Download Cooked File (.aegis)</button>
+          </div>
+        </div>
+
+        <!-- MODULE 02: RECEIVER PHONE & OTP PASSKEY VAULT -->
+        <div class="cyber-panel otp-module">
+          <div class="panel-head">
+            <h2>02 // Receiver Phone &amp; OTP Gate</h2>
+            <span class="panel-code">2FA_KEY_ESCROW</span>
+          </div>
+
+          <!-- Sender Side: Bind Receiver Phone Number -->
+          <div class="field-block">
+            <label for="sender-receiver-phone">Sender: Enter Receiver's Phone Number</label>
+            <div class="phone-row">
+              <select id="sender-country-code">
+                <option value="+91">+91 (IN)</option>
+                <option value="+1">+1 (US)</option>
+                <option value="+44">+44 (UK)</option>
+                <option value="+65">+65 (SG)</option>
+                <option value="+971">+971 (AE)</option>
+              </select>
+              <input type="tel" id="sender-receiver-phone" placeholder="9876543210" value="9876543210" />
+            </div>
+          </div>
+
+          <button id="btn-bind-phone" class="btn-cyber amber full">🔒 Lock Passkey to Receiver Phone</button>
+
+          <!-- Receiver Side: Request & Verify OTP to Get Passkey -->
+          <div class="otp-gate-divider">
+            <span class="otp-gate-badge">Receiver Verification Terminal</span>
+
+            <div class="field-block">
+              <label for="receiver-verify-phone">Receiver: Confirm Your Phone Number</label>
+              <input type="tel" id="receiver-verify-phone" placeholder="+91 9876543210" value="+91 9876543210" />
+            </div>
+
+            <button id="btn-request-otp" class="btn-cyber full" style="margin-bottom: 0.85rem;">📲 Request 6-Digit SMS OTP</button>
+
+            <div class="field-block">
+              <label for="receiver-otp-input">Enter 6-Digit OTP to Unlock Passkey</label>
+              <div class="otp-input-row">
+                <input type="text" id="receiver-otp-input" class="otp-code-input" maxlength="6" placeholder="••••••" />
+                <button id="btn-verify-otp" class="btn-cyber green" style="white-space: nowrap;">Verify OTP</button>
+              </div>
+            </div>
+
+            <div id="otp-status-box" class="otp-status-box">
+              <div id="otp-status-text"></div>
+              <div id="revealed-key-container" style="display: none;">
+                <div class="revealed-key-card" id="revealed-passkey-text"></div>
+                <button type="button" id="autofill-passkey-btn" class="btn-cyber sm green full" style="margin-top: 0.5rem;">
+                  ⚡ Auto-Fill Passkey into Decrypted Column
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODULE 03: DECRYPTED COLUMN -->
+        <div class="cyber-panel decrypt-module">
+          <div class="panel-head">
+            <h2>03 // Decrypted Column</h2>
+            <span class="panel-code">SERVE_ARTIFACT</span>
+          </div>
+
+          <div id="decrypt-dropzone" class="scanner-dropzone purple-zone">
+            <div class="scanner-beam"></div>
+            <div class="drop-title">[ DROP COOKED .AEGIS FILE ]</div>
+            <div id="decrypt-file-label" class="drop-sub">Or select a sealed vault block below</div>
+            <input type="file" id="decrypt-file-picker" accept=".aegis,.json" style="display: none;" />
+          </div>
+
+          <div class="field-block">
+            <label for="decrypt-block-select">Or Select Cooked Block From Chain</label>
+            <select id="decrypt-block-select">
+              <option value="">-- Load from Uploaded .aegis File --</option>
+            </select>
+          </div>
+
+          <div class="field-block">
+            <label for="decrypt-passkey-input">Enter Passkey to Decrypt (Unlocked via OTP)</label>
+            <input type="text" id="decrypt-passkey-input" placeholder="Verify OTP above to receive 64-char passkey..." />
+          </div>
+
+          <button id="btn-decrypt" class="btn-cyber purple full">🔓 Decrypt Cooked File</button>
+
+          <!-- Dedicated Sub-Heading & Download Control for Served File -->
+          <div class="download-zone-box served-box">
+            <div class="download-zone-heading">
+              <span>Download the Served File</span>
+              <span class="download-zone-tag">DECRYPTED ORIGINAL</span>
+            </div>
+            <button id="btn-download-dec" class="btn-cyber green full" disabled style="opacity: 0.45; cursor: not-allowed;">⬇ Download Served File</button>
+          </div>
+
+          <div id="decrypt-status" class="decrypt-status">
+            <div id="decrypt-status-msg"></div>
+            <div id="decrypted-preview" class="decrypted-preview" style="display:none;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Module 04 (Live Hash-Chain Explorer) -->
+      <div class="cyber-panel">
+        <div class="panel-head">
+          <h2>04 // Immutable Hash-Chain Ledger</h2>
+          <div class="ledger-actions">
+            <button id="btn-export" class="btn-cyber green">Export Chain Proof</button>
+            <button id="btn-reset" class="btn-cyber">Restore Genesis</button>
+          </div>
+        </div>
+
+        <div id="chain-stream" class="chain-stream"></div>
+      </div>
+    </section>
+
+    <footer>
+      AEGIS CYBER-VAULT v5.0 // SMS-OTP ESCROW + CLIENT-SIDE AES-256-GCM COOKED &amp; SERVED ENGINE
+    </footer>
+  </div>
+
+  <script>
+    /* --- 1. Matrix Hex Rain Canvas Background --- */
+    const canvas = document.getElementById("cyber-canvas");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    const hexChars = "0123456789ABCDEF";
+    const fontSize = 14;
+    let columns = Math.floor(canvas.width / fontSize);
+    let drops = Array(columns).fill(1);
+
+    function drawMatrix() {
+      ctx.fillStyle = "rgba(3, 5, 8, 0.08)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#00f3ff";
+      ctx.font = `${fontSize}px monospace`;
+
+      for (let i = 0; i < drops.length; i++) {
+        const char = hexChars[Math.floor(Math.random() * hexChars.length)];
+        ctx.fillText(char, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+    }
+    setInterval(drawMatrix, 45);
+
+    /* --- 2. Terminal Logger --- */
+    const termFeed = document.getElementById("terminal-feed");
+    function pushLog(msg, type = "") {
+      const line = document.createElement("div");
+      const now = new Date().toISOString().split("T")[1].slice(0, 8);
+      line.className = `log-line ${type}`;
+      line.textContent = `[${now}] ${msg}`;
+      termFeed.appendChild(line);
+      termFeed.scrollTop = termFeed.scrollHeight;
+    }
+
+    /* --- 3. Web Crypto Utilities (SHA-256 + AES-256-GCM) --- */
+    const GENESIS_PREV = "0".repeat(64);
+    let ledger = [];
+    let genesisBackup = [];
+    let pendingRawFile = null;
+    let lastEncryptedPackage = null;
+    let uploadedEncryptedPackage = null;
+    let lastDecryptedArtifact = null;
+
+    // Passkey & OTP Escrow State
+    let activeRawPasskey = "";
+    let isPasskeyMasked = false;
+    let boundReceiverPhone = "";
+    let generatedOTP = null;
+    let otpExpiresAt = 0;
+    let otpCountdownInterval = null;
+
+    function normalizePhone(raw) {
+      return raw.replace(/[\s\-\(\)]/g, "").trim();
+    }
+
+    function maskPhone(phone) {
+      if (phone.length <= 5) return phone;
+      return phone.slice(0, 4) + "*****" + phone.slice(-3);
+    }
+
+    function bytesToHex(uint8Arr) {
+      return Array.from(uint8Arr).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function hexToBytes(hex) {
+      const clean = hex.trim().replace(/^0x/i, "");
+      if (clean.length !== 64 || !/^[0-9a-fA-F]+$/.test(clean)) {
+        throw new Error("Invalid passkey format. Expected 64-character hexadecimal key.");
+      }
+      const bytes = new Uint8Array(32);
+      for (let i = 0; i < 32; i++) {
+        bytes[i] = parseInt(clean.substr(i * 2, 2), 16);
+      }
+      return bytes;
+    }
+
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    function base64ToUint8Array(base64) {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    async function sha256Text(str) {
+      const buf = new TextEncoder().encode(str);
+      const digest = await crypto.subtle.digest("SHA-256", buf);
+      return bytesToHex(new Uint8Array(digest));
+    }
+
+    async function sha256Buffer(arrayBuffer) {
+      const digest = await crypto.subtle.digest("SHA-256", arrayBuffer);
+      return bytesToHex(new Uint8Array(digest));
+    }
+
+    function generateRandomPasskeyHex() {
+      const rawKey = new Uint8Array(32);
+      crypto.getRandomValues(rawKey);
+      return bytesToHex(rawKey);
+    }
+
+    function generateSixDigitOTP() {
+      const arr = new Uint32Array(1);
+      crypto.getRandomValues(arr);
+      return String(100000 + (arr[0] % 900000));
+    }
+
+    async function encryptBytesWithPasskey(plainBuffer, passkeyHex, filename, mimeType, receiverPhone) {
+      const keyBytes = hexToBytes(passkeyHex);
+      const cryptoKey = await crypto.subtle.importKey(
+        "raw",
+        keyBytes,
+        { name: "AES-GCM" },
+        false,
+        ["encrypt"]
+      );
+      const iv = new Uint8Array(12);
+      crypto.getRandomValues(iv);
+
+      const cipherBuffer = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        cryptoKey,
+        plainBuffer
+      );
+
+      const plaintextSha256 = await sha256Buffer(plainBuffer);
+      const ciphertextSha256 = await sha256Buffer(cipherBuffer);
+
+      return {
+        format: "AEGIS_COOKED_ARTIFACT_V2",
+        cipher: "AES-256-GCM",
+        created_utc: new Date().toISOString(),
+        original_filename: filename,
+        mime_type: mimeType || "application/octet-stream",
+        authorized_receiver_phone: receiverPhone || "UNBOUND",
+        plaintext_sha256: plaintextSha256,
+        ciphertext_sha256: ciphertextSha256,
+        iv_b64: arrayBufferToBase64(iv.buffer),
+        ciphertext_b64: arrayBufferToBase64(cipherBuffer)
+      };
+    }
+
+    async function decryptPackageWithPasskey(pkg, passkeyHex) {
+      const keyBytes = hexToBytes(passkeyHex);
+      const cryptoKey = await crypto.subtle.importKey(
+        "raw",
+        keyBytes,
+        { name: "AES-GCM" },
+        false,
+        ["decrypt"]
+      );
+      const iv = base64ToUint8Array(pkg.iv_b64);
+      const cipherBytes = base64ToUint8Array(pkg.ciphertext_b64);
+
+      const plainBuffer = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv },
+        cryptoKey,
+        cipherBytes
+      );
+
+      const verifyDigest = await sha256Buffer(plainBuffer);
+      return {
+        plainBuffer,
+        integrityMatch: verifyDigest === pkg.plaintext_sha256,
+        verifyDigest
+      };
+    }
+
+    async function hashBlock(b) {
+      return await sha256Text(`${b.index}::${b.timestamp}::${b.fileName}::${b.payload}::${b.prevHash}`);
+    }
+
+    /* --- 4. Passkey Display & Masking --- */
+    const passkeyEl = document.getElementById("generated-passkey");
+    const toggleMaskBtn = document.getElementById("toggle-mask-btn");
+
+    function renderPasskeyDisplay() {
+      if (isPasskeyMasked) {
+        passkeyEl.textContent = "•••••••••••••••••••••••••••••••• [OTP PROTECTED]";
+        passkeyEl.classList.add("masked");
+        toggleMaskBtn.textContent = "Show";
+      } else {
+        passkeyEl.textContent = activeRawPasskey;
+        passkeyEl.classList.remove("masked");
+        toggleMaskBtn.textContent = "Hide";
+      }
+    }
+
+    function setNewPasskey() {
+      activeRawPasskey = generateRandomPasskeyHex();
+      isPasskeyMasked = false;
+      renderPasskeyDisplay();
+      return activeRawPasskey;
+    }
+
+    document.getElementById("regen-passkey-btn").addEventListener("click", () => {
+      setNewPasskey();
+      document.getElementById("revealed-key-container").style.display = "none";
+      document.getElementById("otp-status-box").classList.remove("show");
+      pushLog("Generated fresh 256-bit AES-GCM passkey.", "ok");
+    });
+
+    toggleMaskBtn.addEventListener("click", () => {
+      isPasskeyMasked = !isPasskeyMasked;
+      renderPasskeyDisplay();
+    });
+
+    /* --- 5. Receiver Phone Binding & OTP Verification Gate --- */
+    const senderCountryCode = document.getElementById("sender-country-code");
+    const senderReceiverPhoneInput = document.getElementById("sender-receiver-phone");
+    const receiverVerifyPhoneInput = document.getElementById("receiver-verify-phone");
+    const otpStatusBox = document.getElementById("otp-status-box");
+    const otpStatusText = document.getElementById("otp-status-text");
+    const revealedKeyContainer = document.getElementById("revealed-key-container");
+    const revealedPasskeyText = document.getElementById("revealed-passkey-text");
+    const metricOtpState = document.getElementById("metric-otp-state");
+
+    function getFormattedSenderPhone() {
+      const code = senderCountryCode.value;
+      const num = senderReceiverPhoneInput.value.replace(/\D/g, "");
+      if (!num || num.length < 7) return "";
+      return `${code}${num}`;
+    }
+
+    document.getElementById("btn-bind-phone").addEventListener("click", () => {
+      const fullPhone = getFormattedSenderPhone();
+      if (!fullPhone) {
+        pushLog("ERROR: Enter a valid receiver mobile number (at least 7 digits).", "err");
+        return;
+      }
+      boundReceiverPhone = fullPhone;
+      isPasskeyMasked = true;
+      renderPasskeyDisplay();
+
+      // Clear any unverified key in decrypt input so receiver must verify OTP
+      document.getElementById("decrypt-passkey-input").value = "";
+      revealedKeyContainer.style.display = "none";
+
+      // Pre-populate receiver verify field for convenience while preserving strict check
+      receiverVerifyPhoneInput.value = `${senderCountryCode.value} ${senderReceiverPhoneInput.value.replace(/\D/g, "")}`;
+
+      otpStatusBox.className = "otp-status-box show sent";
+      otpStatusText.textContent = `🔒 Passkey locked to ${maskPhone(boundReceiverPhone)}. Receiver must verify OTP to reveal Passkey.`;
+      metricOtpState.textContent = "PHONE BOUND";
+      pushLog(`Passkey bound to receiver phone ${maskPhone(boundReceiverPhone)} and masked.`, "warn");
+    });
+
+    document.getElementById("btn-request-otp").addEventListener("click", () => {
+      if (!boundReceiverPhone) {
+        boundReceiverPhone = getFormattedSenderPhone();
+      }
+      if (!boundReceiverPhone) {
+        otpStatusBox.className = "otp-status-box show denied";
+        otpStatusText.textContent = "[!] Sender has not registered a valid receiver phone number yet.";
+        return;
+      }
+
+      const enteredReceiver = normalizePhone(receiverVerifyPhoneInput.value);
+      if (enteredReceiver !== boundReceiverPhone) {
+        otpStatusBox.className = "otp-status-box show denied";
+        otpStatusText.textContent = `[✖] PHONE MISMATCH: Number does not match sender's authorized receiver (${maskPhone(boundReceiverPhone)}).`;
+        pushLog("OTP REQUEST BLOCKED: Receiver phone number mismatch.", "err");
+        return;
+      }
+
+      generatedOTP = generateSixDigitOTP();
+      otpExpiresAt = Date.now() + 120000; // 2 minutes validity
+
+      otpStatusBox.className = "otp-status-box show sent";
+      otpStatusText.textContent = `📲 6-digit OTP dispatched to ${maskPhone(boundReceiverPhone)} (valid for 2 minutes). Enter code below.`;
+      revealedKeyContainer.style.display = "none";
+      document.getElementById("receiver-otp-input").value = "";
+      document.getElementById("receiver-otp-input").focus();
+
+      showSmsToast(boundReceiverPhone, generatedOTP);
+      pushLog(`6-digit OTP sent to ${maskPhone(boundReceiverPhone)}.`, "ok");
+    });
+
+    function showSmsToast(phone, otp) {
+      const toast = document.getElementById("sms-toast");
+      document.getElementById("sms-toast-phone").textContent = phone;
+      document.getElementById("sms-toast-code").textContent = otp;
+      toast.classList.add("visible");
+
+      clearInterval(otpCountdownInterval);
+      otpCountdownInterval = setInterval(() => {
+        const remaining = Math.max(0, Math.ceil((otpExpiresAt - Date.now()) / 1000));
+        document.getElementById("sms-toast-timer").textContent = remaining > 0 ? `EXPIRES IN ${remaining}s` : "EXPIRED";
+        if (remaining <= 0) {
+          clearInterval(otpCountdownInterval);
+          toast.classList.remove("visible");
+        }
+      }, 1000);
+    }
+
+    document.getElementById("btn-verify-otp").addEventListener("click", () => {
+      const enteredOtp = document.getElementById("receiver-otp-input").value.trim();
+
+      if (!generatedOTP) {
+        otpStatusBox.className = "otp-status-box show denied";
+        otpStatusText.textContent = "[!] Request an SMS OTP first before verifying.";
+        return;
+      }
+      if (Date.now() > otpExpiresAt) {
+        otpStatusBox.className = "otp-status-box show denied";
+        otpStatusText.textContent = "[✖] OTP EXPIRED: Request a new 6-digit OTP.";
+        generatedOTP = null;
+        return;
+      }
+      if (enteredOtp !== generatedOTP) {
+        otpStatusBox.className = "otp-status-box show denied";
+        otpStatusText.textContent = "[✖] INVALID OTP: Passkey remains locked.";
+        pushLog("SECURITY ALERT: Incorrect OTP entered on Receiver Terminal.", "err");
+        return;
+      }
+
+      // OTP Verified -> Release Passkey to Receiver
+      generatedOTP = null; // One-time use burn
+      document.getElementById("sms-toast").classList.remove("visible");
+
+      otpStatusBox.className = "otp-status-box show unlocked";
+      otpStatusText.textContent = "✔ OTP VERIFIED! Receiver Passkey Unlocked:";
+      revealedPasskeyText.textContent = activeRawPasskey;
+      revealedKeyContainer.style.display = "block";
+      metricOtpState.textContent = "OTP VERIFIED";
+      metricOtpState.className = "stat-val green";
+
+      pushLog(`OTP verified for ${maskPhone(boundReceiverPhone)}. Passkey released to receiver.`, "ok");
+    });
+
+    document.getElementById("autofill-passkey-btn").addEventListener("click", () => {
+      document.getElementById("decrypt-passkey-input").value = activeRawPasskey;
+      pushLog("Verified Passkey loaded into Decrypted Column.", "ok");
+    });
+
+    /* --- 6. Boot Initial Ledger --- */
+    async function bootVault() {
+      const demoPasskey = setNewPasskey();
+      boundReceiverPhone = "+919876543210";
+      isPasskeyMasked = true;
+      renderPasskeyDisplay();
+
+      const demoSecretText = "CONFIDENTIAL_LAUNCH_KEYS: NODE_ALPHA=0x9F82C1, NODE_BETA=0x44A10E";
+      const demoPlainBuf = new TextEncoder().encode(demoSecretText).buffer;
+      const demoEncryptedPkg = await encryptBytesWithPasskey(
+        demoPlainBuf,
+        demoPasskey,
+        "vault_master_secrets.txt",
+        "text/plain",
+        boundReceiverPhone
+      );
+
+      const initialRecords = [
+        {
+          fileName: "genesis_root_manifest.json",
+          timestamp: "2026-12-14T08:00:00.000Z",
+          payload: '{"protocol":"AEGIS-CHAIN-v5.0","encryption":"AES-256-GCM","escrow":"SMS-OTP"}',
+          encryptedPackage: null
+        },
+        {
+          fileName: "vault_master_secrets.txt.aegis",
+          timestamp: "2026-12-14T09:15:00.000Z",
+          payload: `COOKED_SHA256:${demoEncryptedPkg.ciphertext_sha256} | RECEIVER:${maskPhone(boundReceiverPhone)}`,
+          encryptedPackage: demoEncryptedPkg
+        }
+      ];
+
+      ledger = [];
+      for (let i = 0; i < initialRecords.length; i++) {
+        const prevHash = i === 0 ? GENESIS_PREV : ledger[i - 1].sealedHash;
+        const block = {
+          index: i,
+          timestamp: initialRecords[i].timestamp,
+          fileName: initialRecords[i].fileName,
+          payload: initialRecords[i].payload,
+          encryptedPackage: initialRecords[i].encryptedPackage,
+          prevHash,
+          sealedHash: ""
+        };
+        block.sealedHash = await hashBlock(block);
+        ledger.push(block);
+      }
+
+      lastEncryptedPackage = demoEncryptedPkg;
+      genesisBackup = JSON.parse(JSON.stringify(ledger));
+      pushLog("AEGIS v5.0 SMS-OTP Escrow + AES-256-GCM Vault initialized.", "ok");
+      pushLog(`Block #01 passkey locked to ${maskPhone(boundReceiverPhone)}. Request OTP to unlock.`, "warn");
+      await evaluateChain();
+    }
+
+    /* --- 7. Full Chain Verification & UI Render --- */
+    async function evaluateChain(preserveFocusIdx = null, cursorPos = null) {
+      let firstBroken = -1;
+      const results = [];
+
+      for (let i = 0; i < ledger.length; i++) {
+        const blk = ledger[i];
+        const expectedPrev = i === 0 ? GENESIS_PREV : results[i - 1].liveHash;
+        const linkValid = blk.prevHash === expectedPrev;
+        const liveHash = await hashBlock(blk);
+        const selfValid = liveHash === blk.sealedHash;
+        const intact = linkValid && selfValid && firstBroken === -1;
+
+        if (!intact && firstBroken === -1) {
+          firstBroken = i;
+        }
+
+        results.push({ ...blk, liveHash, linkValid, selfValid, intact });
+      }
+
+      const allIntact = firstBroken === -1;
+      updateTelemetryHUD(results, allIntact, firstBroken);
+      renderLedgerNodes(results);
+      updateDecryptBlockDropdown();
+
+      if (preserveFocusIdx !== null) {
+        const inputs = document.querySelectorAll(".node-payload-edit");
+        if (inputs[preserveFocusIdx]) {
+          inputs[preserveFocusIdx].focus();
+          inputs[preserveFocusIdx].setSelectionRange(cursorPos, cursorPos);
+        }
+      }
+    }
+
+    function updateTelemetryHUD(results, allIntact, firstBroken) {
+      const badge = document.getElementById("hud-threat-badge");
+      const badgeText = document.getElementById("hud-threat-text");
+      const mHeight = document.getElementById("metric-height");
+      const mStatusCard = document.getElementById("metric-status-card");
+      const mState = document.getElementById("metric-state");
+      const mHead = document.getElementById("metric-head");
+
+      mHeight.textContent = `${String(results.length).padStart(2, "0")} BLOCKS`;
+      if (results.length > 0) {
+        const head = results[results.length - 1].liveHash;
+        mHead.textContent = `0x${head.slice(0, 10)}...${head.slice(-8)}`;
+      }
+
+      if (allIntact) {
+        badge.classList.remove("breached");
+        badgeText.textContent = "INTEGRITY: VERIFIED";
+        mStatusCard.className = "stat-node good";
+        mState.className = "stat-val green";
+        mState.textContent = "100% SEALED";
+      } else {
+        badge.classList.add("breached");
+        badgeText.textContent = `BREACH AT BLOCK #${firstBroken}`;
+        mStatusCard.className = "stat-node alert";
+        mState.className = "stat-val red";
+        mState.textContent = "TAMPER ALERT";
+      }
+    }
+
+    function renderLedgerNodes(results) {
+      const stream = document.getElementById("chain-stream");
+      stream.innerHTML = "";
+
+      results.forEach((blk, idx) => {
+        if (idx > 0) {
+          const linkOk = blk.linkValid && results[idx - 1].intact;
+          const bridge = document.createElement("div");
+          bridge.className = `crypto-bridge ${linkOk ? "" : "severed"}`;
+          bridge.innerHTML = `
+            <div class="bridge-conduit"></div>
+            <span>${linkOk
+              ? "LINK_OK // PREV_HASH MATCHES UPSTREAM SEAL"
+              : "LINK_SEVERED // UPSTREAM DIGEST MISMATCH DETECTED"}</span>
+          `;
+          stream.appendChild(bridge);
+        }
+
+        const node = document.createElement("div");
+        node.className = `ledger-node ${blk.intact ? "" : "compromised"}`;
+
+        const stateLabel = blk.intact
+          ? "SEALED // VALID"
+          : (!blk.selfValid ? "PAYLOAD TAMPERED" : "CASCADE BROKEN");
+
+        const encActions = blk.encryptedPackage
+          ? `<button class="btn-cyber sm amber" onclick="downloadBlockEncrypted(${blk.index})">⬇ Cooked File</button>
+             <button class="btn-cyber sm purple" onclick="loadBlockToDecryptor(${blk.index})">🔓 Serve</button>`
+          : "";
+
+        const phoneTag = blk.encryptedPackage && blk.encryptedPackage.authorized_receiver_phone !== "UNBOUND"
+          ? `<span class="otp-lock-tag">📱 OTP: ${escapeHtml(maskPhone(blk.encryptedPackage.authorized_receiver_phone))}</span>`
+          : "";
+
+        node.innerHTML = `
+          <div class="node-top">
+            <div class="node-ident">
+              <span class="node-height">BLK #${String(blk.index).padStart(2, "0")}</span>
+              <span class="node-file">${escapeHtml(blk.fileName)}</span>
+              ${blk.encryptedPackage ? '<span class="enc-badge">COOKED // AES-256</span>' : ''}
+              ${phoneTag}
+            </div>
+            <div class="node-controls">
+              ${encActions}
+              <span class="node-state ${blk.intact ? "ok" : "fail"}">${stateLabel}</span>
+            </div>
+          </div>
+          <div class="node-submeta">
+            <span>UTC_STAMP: ${blk.timestamp}</span>
+            <span>HASH: SHA-256</span>
+          </div>
+          <div class="payload-bar">
+            <span>CHAIN COMMITMENT PAYLOAD (Edit inline to simulate tampering)</span>
+            ${!blk.selfValid ? '<span class="tamper-alert-tag">[!] UNAUTHORIZED MODIFICATION</span>' : ''}
+          </div>
+          <input
+            type="text"
+            class="node-payload-edit"
+            data-idx="${blk.index}"
+            value="${escapeAttr(blk.payload)}"
+          />
+          <div class="hash-matrix">
+            <div class="hash-pair">
+              <span class="h-label">Prev Block Hash</span>
+              <span class="h-digest ${blk.linkValid ? "" : "broken"}">${blk.prevHash}</span>
+            </div>
+            <div class="hash-pair">
+              <span class="h-label">Sealed Commit</span>
+              <span class="h-digest">${blk.sealedHash}</span>
+            </div>
+            <div class="hash-pair">
+              <span class="h-label">Live Computed</span>
+              <span class="h-digest ${blk.intact ? "valid" : "broken"}">${blk.liveHash}</span>
+            </div>
+          </div>
+        `;
+        stream.appendChild(node);
+      });
+
+      document.querySelectorAll(".node-payload-edit").forEach(inp => {
+        inp.addEventListener("input", async (e) => {
+          const i = Number(e.target.getAttribute("data-idx"));
+          ledger[i].payload = e.target.value;
+          pushLog(`ALERT: Manual tamper detected on Block #${i}!`, "err");
+          await evaluateChain(i, e.target.selectionStart);
+        });
+      });
+    }
+
+    function updateDecryptBlockDropdown() {
+      const sel = document.getElementById("decrypt-block-select");
+      const currentVal = sel.value;
+      sel.innerHTML = '<option value="">-- Load from Uploaded .aegis File --</option>';
+      ledger.forEach(blk => {
+        if (blk.encryptedPackage) {
+          const opt = document.createElement("option");
+          opt.value = String(blk.index);
+          opt.textContent = `BLK #${String(blk.index).padStart(2, "0")} — ${blk.encryptedPackage.original_filename}`;
+          sel.appendChild(opt);
+        }
+      });
+      if (currentVal) sel.value = currentVal;
+    }
+
+    window.downloadBlockEncrypted = function(idx) {
+      const blk = ledger[idx];
+      if (!blk || !blk.encryptedPackage) return;
+      triggerDownloadJSON(blk.encryptedPackage, `${blk.encryptedPackage.original_filename}.aegis`);
+      pushLog(`Downloaded Cooked File: ${blk.encryptedPackage.original_filename}.aegis`, "ok");
+    };
+
+    window.loadBlockToDecryptor = function(idx) {
+      const sel = document.getElementById("decrypt-block-select");
+      sel.value = String(idx);
+      uploadedEncryptedPackage = null;
+      document.getElementById("decrypt-file-label").textContent = `Selected Cooked Block #${idx} from Chain`;
+      document.getElementById("decrypt-passkey-input").focus();
+      pushLog(`Loaded Cooked Block #${idx} into Decrypted Column. Verify OTP to get Passkey.`, "warn");
+    };
+
+    function triggerDownloadJSON(obj, filename) {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    function escapeAttr(s) {
+      return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    /* --- 8. File Dropzone & Live Digest Preview (Module 01) --- */
+    const inputPayload = document.getElementById("input-payload");
+    const liveDigestOut = document.getElementById("live-digest-out");
+    const inputFilename = document.getElementById("input-filename");
+    const selectedFileLabel = document.getElementById("selected-file-label");
+
+    async function refreshLiveDigest() {
+      if (pendingRawFile) {
+        liveDigestOut.textContent = await sha256Buffer(pendingRawFile.buffer);
+      } else {
+        liveDigestOut.textContent = await sha256Text(inputPayload.value);
+      }
+    }
+
+    inputPayload.addEventListener("input", () => {
+      pendingRawFile = null;
+      selectedFileLabel.textContent = "Encrypting plaintext payload below";
+      refreshLiveDigest();
+    });
+
+    const dropzone = document.getElementById("dropzone");
+    const filePicker = document.getElementById("file-picker");
+
+    dropzone.addEventListener("click", () => filePicker.click());
+    dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) loadFileForEncryption(e.dataTransfer.files[0]);
+    });
+    filePicker.addEventListener("change", e => {
+      if (e.target.files[0]) loadFileForEncryption(e.target.files[0]);
+    });
+
+    async function loadFileForEncryption(file) {
+      const buffer = await file.arrayBuffer();
+      pendingRawFile = {
+        name: file.name,
+        type: file.type || "application/octet-stream",
+        buffer
+      };
+      inputFilename.value = file.name;
+      selectedFileLabel.textContent = `Loaded raw file: ${file.name} (${file.size.toLocaleString()} bytes)`;
+      await refreshLiveDigest();
+      pushLog(`Raw file staged for cooking: ${file.name}`, "ok");
+    }
+
+    async function buildCurrentEncryptedPackage() {
+      const passkeyHex = activeRawPasskey;
+      const receiverPhone = getFormattedSenderPhone() || boundReceiverPhone || "UNBOUND";
+      let plainBuffer, filename, mimeType;
+
+      if (pendingRawFile) {
+        plainBuffer = pendingRawFile.buffer;
+        filename = inputFilename.value.trim() || pendingRawFile.name;
+        mimeType = pendingRawFile.type;
+      } else {
+        plainBuffer = new TextEncoder().encode(inputPayload.value).buffer;
+        filename = inputFilename.value.trim() || `secret_note_${ledger.length}.txt`;
+        mimeType = "text/plain";
+      }
+
+      const pkg = await encryptBytesWithPasskey(plainBuffer, passkeyHex, filename, mimeType, receiverPhone);
+      lastEncryptedPackage = pkg;
+      return { pkg, receiverPhone };
+    }
+
+    /* --- 9. Encrypt & Seal Button + Download Cooked File Button --- */
+    document.getElementById("btn-seal").addEventListener("click", async () => {
+      try {
+        const { pkg, receiverPhone } = await buildCurrentEncryptedPackage();
+        const idx = ledger.length;
+        const prevHash = idx === 0 ? GENESIS_PREV : await hashBlock(ledger[idx - 1]);
+
+        if (receiverPhone !== "UNBOUND") {
+          boundReceiverPhone = receiverPhone;
+          isPasskeyMasked = true;
+          renderPasskeyDisplay();
+          metricOtpState.textContent = "PHONE BOUND";
+          metricOtpState.className = "stat-val amber";
+        }
+
+        const newBlk = {
+          index: idx,
+          timestamp: new Date().toISOString(),
+          fileName: `${pkg.original_filename}.aegis`,
+          payload: `COOKED_SHA256:${pkg.ciphertext_sha256} | RECEIVER:${maskPhone(receiverPhone)}`,
+          encryptedPackage: pkg,
+          prevHash,
+          sealedHash: ""
+        };
+        newBlk.sealedHash = await hashBlock(newBlk);
+        ledger.push(newBlk);
+
+        pushLog(`Cooked & sealed Block #${idx} (${newBlk.fileName}). Passkey locked to ${maskPhone(receiverPhone)}.`, "ok");
+        await evaluateChain();
+      } catch (err) {
+        pushLog(`Encryption error: ${err.message}`, "err");
+      }
+    });
+
+    document.getElementById("btn-download-enc").addEventListener("click", async () => {
+      try {
+        const { pkg } = await buildCurrentEncryptedPackage();
+        triggerDownloadJSON(pkg, `${pkg.original_filename}.aegis`);
+        pushLog(`Downloaded Cooked File: ${pkg.original_filename}.aegis`, "ok");
+      } catch (err) {
+        pushLog(`Download error: ${err.message}`, "err");
+      }
+    });
+
+    /* --- 10. Decrypted Column (Module 03) --- */
+    const decryptDropzone = document.getElementById("decrypt-dropzone");
+    const decryptFilePicker = document.getElementById("decrypt-file-picker");
+    const decryptFileLabel = document.getElementById("decrypt-file-label");
+    const decryptBlockSelect = document.getElementById("decrypt-block-select");
+    const decryptStatus = document.getElementById("decrypt-status");
+    const decryptStatusMsg = document.getElementById("decrypt-status-msg");
+    const decryptedPreview = document.getElementById("decrypted-preview");
+    const btnDownloadDec = document.getElementById("btn-download-dec");
+
+    decryptDropzone.addEventListener("click", () => decryptFilePicker.click());
+    decryptDropzone.addEventListener("dragover", e => { e.preventDefault(); decryptDropzone.classList.add("dragover"); });
+    decryptDropzone.addEventListener("dragleave", () => decryptDropzone.classList.remove("dragover"));
+    decryptDropzone.addEventListener("drop", e => {
+      e.preventDefault();
+      decryptDropzone.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) loadEncryptedBundleFile(e.dataTransfer.files[0]);
+    });
+    decryptFilePicker.addEventListener("change", e => {
+      if (e.target.files[0]) loadEncryptedBundleFile(e.target.files[0]);
+    });
+
+    decryptBlockSelect.addEventListener("change", () => {
+      if (decryptBlockSelect.value !== "") {
+        uploadedEncryptedPackage = null;
+        decryptFileLabel.textContent = `Using Cooked Block #${decryptBlockSelect.value} from Chain`;
+      }
+    });
+
+    async function loadEncryptedBundleFile(file) {
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed.ciphertext_b64 || !parsed.iv_b64) {
+          throw new Error("Not a valid .aegis cooked container.");
+        }
+        uploadedEncryptedPackage = parsed;
+        decryptBlockSelect.value = "";
+        decryptFileLabel.textContent = `Loaded cooked file: ${file.name}`;
+        pushLog(`Loaded Cooked File: ${file.name}`, "ok");
+      } catch (err) {
+        pushLog(`Invalid cooked file: ${err.message}`, "err");
+      }
+    }
+
+    document.getElementById("btn-decrypt").addEventListener("click", async () => {
+      const passkeyHex = document.getElementById("decrypt-passkey-input").value.trim();
+      let targetPkg = uploadedEncryptedPackage;
+
+      if (!targetPkg && decryptBlockSelect.value !== "") {
+        const blk = ledger[Number(decryptBlockSelect.value)];
+        if (blk && blk.encryptedPackage) targetPkg = blk.encryptedPackage;
+      }
+      if (!targetPkg && lastEncryptedPackage) {
+        targetPkg = lastEncryptedPackage;
+      }
+
+      decryptStatus.classList.add("show");
+      decryptedPreview.style.display = "none";
+      btnDownloadDec.disabled = true;
+      btnDownloadDec.style.opacity = "0.45";
+      btnDownloadDec.style.cursor = "not-allowed";
+
+      if (!targetPkg) {
+        decryptStatus.className = "decrypt-status show error";
+        decryptStatusMsg.textContent = "[!] No cooked .aegis file or block selected.";
+        return;
+      }
+
+      try {
+        const { plainBuffer, integrityMatch } = await decryptPackageWithPasskey(targetPkg, passkeyHex);
+        const restoredBytes = new Uint8Array(plainBuffer);
+
+        lastDecryptedArtifact = {
+          filename: targetPkg.original_filename || "served_output.bin",
+          mimeType: targetPkg.mime_type || "application/octet-stream",
+          bytes: restoredBytes
+        };
+
+        decryptStatus.className = "decrypt-status show success";
+        decryptStatusMsg.textContent = integrityMatch
+          ? `✔ SERVED FILE READY & SHA-256 VERIFIED: ${lastDecryptedArtifact.filename} (${restoredBytes.length} bytes)`
+          : `✔ SERVED FILE READY: ${lastDecryptedArtifact.filename} (${restoredBytes.length} bytes)`;
+
+        if (lastDecryptedArtifact.mimeType.startsWith("text/") || lastDecryptedArtifact.filename.match(/\.(txt|json|md|csv|log|xml|html|js|py)$/i)) {
+          const decodedText = new TextDecoder().decode(restoredBytes);
+          decryptedPreview.textContent = decodedText.slice(0, 600);
+          decryptedPreview.style.display = "block";
+        }
+
+        btnDownloadDec.disabled = false;
+        btnDownloadDec.style.opacity = "1";
+        btnDownloadDec.style.cursor = "pointer";
+
+        pushLog(`Served File unlocked & verified: ${lastDecryptedArtifact.filename}`, "ok");
+      } catch (err) {
+        decryptStatus.className = "decrypt-status show error";
+        decryptStatusMsg.textContent = "[✖] DECRYPTION FAILED: Verify OTP to get valid Passkey.";
+        pushLog("ACCESS DENIED: Failed to unlock Cooked File (invalid Passkey).", "err");
+      }
+    });
+
+    btnDownloadDec.addEventListener("click", () => {
+      if (!lastDecryptedArtifact) return;
+      const blob = new Blob([lastDecryptedArtifact.bytes], { type: lastDecryptedArtifact.mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = lastDecryptedArtifact.filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      pushLog(`Downloaded Served File: ${lastDecryptedArtifact.filename}`, "ok");
+    });
+
+    /* --- 11. Attack Simulator, Reset & Chain Proof Export --- */
+    document.getElementById("simulate-attack-btn").addEventListener("click", async () => {
+      const targetIdx = ledger.length > 1 ? 1 : 0;
+      ledger[targetIdx].payload += " [TAMPERED_CIPHER_BYTES]";
+      pushLog(`CRITICAL: Simulated attacker modified Block #${targetIdx}!`, "err");
+      await evaluateChain();
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", async () => {
+      ledger = JSON.parse(JSON.stringify(genesisBackup));
+      pushLog("Vault restored to clean genesis snapshot.", "warn");
+      await evaluateChain();
+    });
+
+    document.getElementById("btn-export").addEventListener("click", () => {
+      const receipt = {
+        protocol: "AEGIS-CYBER-VAULT-v5.0",
+        exported_utc: new Date().toISOString(),
+        cipher: "AES-256-GCM + SHA-256 + SMS-OTP-ESCROW",
+        total_blocks: ledger.length,
+        chain: ledger
+      };
+      triggerDownloadJSON(receipt, `aegis_chain_proof_${Date.now()}.json`);
+      pushLog("Full cryptographic chain audit proof exported (.json).", "ok");
+    });
+
+    /* --- Boot --- */
+    refreshLiveDigest();
+    bootVault();
+  </script>
+</body>
+</html>
